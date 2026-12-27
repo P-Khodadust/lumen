@@ -33,5 +33,63 @@ export const home = {
       },
     ],
   },
+  features: {
+    headline: "A studio you can move with one finger",
+    compare: {
+      title: "Compare any two lights",
+      text: "Drag across the photo to see it before and after.",
+    },
+    warmth: {
+      title: "Set the lamp’s color",
+      text: "From candle to cloudy sky, and every step between.",
+    },
+    folder: {
+      title: "Relight a whole folder",
+      text: "Give a full collection the same quality of light at once.",
+    },
+    sizes: {
+      title: "Get every size from one photo",
+      text: "Lumen extends the backdrop, so the product is never cut off.",
+    },
+    colors: {
+      title: "Keep your brand colors exact",
+      text: "Lock a color, and it stays the same in every light.",
+    },
+  },
+  useCases: {
+    headline: "Light that suits the product",
+    items: [
+      {
+        name: "Furniture",
+        light: "Late sun through a window",
+        image: "chair",
+        alt: "A brown leather lounge chair with window shadows across a yellow backdrop",
+      },
+      {
+        name: "Watches",
+        light: "Soft panels that bring out the metal",
+        image: "watch",
+        alt: "An engraved brass pocket watch that stands on a teal block",
+      },
+      {
+        name: "Electronics",
+        light: "One bright lamp from above",
+        image: "camera",
+        alt: "A black film camera with a leather strap on an orange block",
+      },
+      {
+        name: "Food",
+        light: "Low morning sun",
+        image: "fruit",
+        alt: "Apples and lemons in a rough wooden bowl in front of light blue paper",
+      },
+      {
+        name: "Skincare",
+        light: "Sun through leaves",
+        image: "skincare",
+        alt: "Cream and clay colored bottles on a green block under leaf shadows",
+      },
+    ],
+  },
   customers: "Small shops and large studios relight with Lumen",
 };
