@@ -75,3 +75,14 @@ for (const width of [375, 768, 1280, 1920]) {
     }
   });
 }
+
+for (const path of ["/", "/blog", "/blog/make-a-window-with-one-lamp"]) {
+  test(`a shared link to ${path} shows a picture`, async ({ page, request }) => {
+    await page.goto(path);
+    const picture = await page.locator('meta[property="og:image"]').getAttribute("content");
+    const { pathname, search, origin } = new URL(picture!);
+    const own = origin.includes("localhost");
+    const response = await request.get(own ? pathname + search : picture!);
+    expect(response.headers()["content-type"]).toBe("image/jpeg");
+  });
+}

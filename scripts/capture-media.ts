@@ -75,7 +75,7 @@ async function picture(page: Page, name: string, selector?: string, part?: numbe
 async function pictures() {
   const preview = await open("/", { size: { width: 1200, height: 630 } });
   await preview.getByText("Your cursor is the lamp").evaluate((hint) => hint.remove());
-  await picture(preview, "src/app/opengraph-image.jpg");
+  await picture(preview, "src/app/(site)/opengraph-image.jpg");
   await preview.context().close();
 
   const dark = await open("/");
