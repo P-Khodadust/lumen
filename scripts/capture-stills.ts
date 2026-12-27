@@ -16,11 +16,17 @@ const size = { width: 1600, height: 900 * crop.height };
 /** The moment of the story that shows each step best. */
 const STORY = { width: 1000, height: 1000, moments: [0, 1.3, 2.8, 4] };
 
+/** The cover of the pottery post: the light of the third step, in a wide picture. */
+const COVER = {
+  moment: 2.8,
+  size: { width: 1536, height: 1024 },
+  crop: { left: 0.3, bottom: 0, width: 0.7, height: 0.83 },
+};
+
 const root = new URL("..", import.meta.url);
 const read = (path: string) => readFile(new URL(path, root));
 
-async function save(name: string, image: string) {
-  const path = `public/scenes/${scene}/${name}`;
+async function save(path: string, image: string) {
   await writeFile(new URL(path, root), Buffer.from(image, "base64"));
   console.log(path);
 }
@@ -58,7 +64,7 @@ for (const theme of ["dark", "light"] as const) {
     },
     { scene, theme, crop, size },
   );
-  await save(`${theme}.webp`, image);
+  await save(`public/scenes/${scene}/${theme}.webp`, image);
 }
 
 const story = await page.evaluate(
@@ -79,5 +85,23 @@ const story = await page.evaluate(
   },
   { scene, story: STORY },
 );
-for (const [i, image] of story.entries()) await save(`step-${i + 1}.webp`, image);
+for (const [i, image] of story.entries()) await save(`public/scenes/${scene}/step-${i + 1}.webp`, image);
+
+const cover = await page.evaluate(
+  async ({ scene, cover: { moment, size, crop } }) => {
+    const urls = ["/renderer", "/story"];
+    const { createRenderer } = (await import(
+      urls[0]
+    )) as typeof import("../src/components/relight/renderer.ts");
+    const { storyAt } = (await import(
+      urls[1]
+    )) as typeof import("../src/components/story/story.ts");
+    const canvas = Object.assign(document.createElement("canvas"), size);
+    const { draw } = await createRenderer(canvas, scene, new AbortController().signal);
+    draw(storyAt(moment).lighting, crop);
+    return canvas.toDataURL("image/webp", 0.86).split(",")[1];
+  },
+  { scene, cover: COVER },
+);
+await save("public/posts/pottery.webp", cover);
 await browser.close();

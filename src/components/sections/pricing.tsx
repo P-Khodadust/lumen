@@ -6,7 +6,7 @@ import { useState } from "react";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { buttonVariants } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
-import { home } from "@/content/home";
+import type { EditableHome } from "@/content/home";
 import { signUp } from "@/content/site";
 
 const PERIODS: { value: "monthly" | "yearly"; label: string }[] = [
@@ -17,8 +17,7 @@ const PERIODS: { value: "monthly" | "yearly"; label: string }[] = [
 /** The plan in the middle stands in the light: it has the colors of the other theme. */
 const LIT = 1;
 
-export function Pricing() {
-  const { headline, note, plans } = home.pricing;
+export function Pricing({ headline, note, plans }: EditableHome["pricing"]) {
   const [period, setPeriod] = useState<"monthly" | "yearly">("monthly");
   return (
     <section id="pricing" className="wrap py-20 md:py-32">
@@ -59,7 +58,7 @@ export function Pricing() {
                 : "Paid every month"}
             </p>
             <dl className="mt-8 mb-8 grid gap-3">
-              {Object.entries(details).map(([label, value]) => (
+              {details.map(({ label, value }) => (
                 <div key={label} className="flex justify-between gap-4">
                   <dt className={cn(index !== LIT && "text-muted")}>{label}</dt>
                   <dd className="text-right font-medium">{value}</dd>

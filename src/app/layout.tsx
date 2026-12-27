@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { ThemeProvider } from "next-themes";
+import { siteUrl } from "@/content/site";
 import "./globals.css";
 
 const mona = localFont({
@@ -15,9 +16,12 @@ const wide = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Lumen: move the light after the shoot",
+  metadataBase: new URL(siteUrl),
+  title: { default: "Lumen: move the light after the shoot", template: "%s | Lumen" },
   description:
     "Lumen relights product photos you have already taken. Upload one picture, place your lamps and export every version your shop needs.",
+  openGraph: { type: "website", siteName: "Lumen", url: "./" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

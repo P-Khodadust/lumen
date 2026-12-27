@@ -5,7 +5,7 @@ import { Compare } from "@/components/features/compare";
 import { Folder } from "@/components/features/folder";
 import { Sizes } from "@/components/features/sizes";
 import { Warmth } from "@/components/features/warmth";
-import { home } from "@/content/home";
+import type { EditableHome } from "@/content/home";
 
 function Tile({
   title,
@@ -30,8 +30,14 @@ function Tile({
 }
 
 /** Every tile is a small working piece of the product. */
-export function Features() {
-  const { headline, compare, warmth, folder, sizes, colors } = home.features;
+export function Features({
+  headline,
+  compare,
+  warmth,
+  folder,
+  sizes,
+  colors,
+}: EditableHome["features"]) {
   return (
     <section id="features" className="wrap py-20 md:py-32">
       <h2 className="headline max-w-[18ch]">{headline}</h2>

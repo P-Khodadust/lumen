@@ -4,8 +4,8 @@ import { LitHeadline } from "@/components/lit-headline";
 import { RelightCanvas } from "@/components/relight/relight-canvas";
 import type { LOOKS } from "@/components/relight/renderer";
 import { buttonVariants } from "@/components/ui/button";
-import { home } from "@/content/home";
-import { signUp } from "@/content/site";
+import type { EditableHome } from "@/content/home";
+import { signUp, storyLink } from "@/content/site";
 
 /** What shows before the movable light starts, and instead of it with reduced motion. */
 function Still({ theme, className }: { theme: keyof typeof LOOKS; className: string }) {
@@ -24,8 +24,7 @@ function Still({ theme, className }: { theme: keyof typeof LOOKS; className: str
   );
 }
 
-export function Hero() {
-  const { headline, text, secondary } = home.hero;
+export function Hero({ headline, text }: EditableHome["hero"]) {
   return (
     <section className="relative flex h-svh min-h-170 touch-pan-y flex-col overflow-hidden bg-raised @container-size">
       <Still theme="dark" className="hidden dark:block" />
@@ -40,8 +39,8 @@ export function Hero() {
           <Link href={signUp.href} className={buttonVariants()}>
             {signUp.label}
           </Link>
-          <Link href={secondary.href} className={buttonVariants({ variant: "quiet" })}>
-            {secondary.label}
+          <Link href={storyLink.href} className={buttonVariants({ variant: "quiet" })}>
+            {storyLink.label}
           </Link>
         </div>
       </div>

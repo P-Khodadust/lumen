@@ -25,6 +25,8 @@ export function Header() {
 
   return (
     <header
+      // Stays in place while pages change. See globals.css.
+      style={{ viewTransitionName: "site-header" }}
       className={cn(
         "fixed inset-x-0 top-0 z-30 transition-colors duration-320",
         solid && "bg-ground",

@@ -4,11 +4,10 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { home } from "@/content/home";
+import type { EditableHome } from "@/content/home";
 
 /** Quotes that people swipe, or move with the buttons. Nothing moves by itself. */
-export function Testimonials() {
-  const { headline, items } = home.testimonials;
+export function Testimonials({ headline, items }: EditableHome["testimonials"]) {
   const listRef = useRef<HTMLUListElement>(null);
   const [current, setCurrent] = useState(0);
 

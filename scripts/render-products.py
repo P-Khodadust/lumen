@@ -1,6 +1,10 @@
 """Renders the use-case photos: every product once in plain light and once relit.
 
-    blender -b --factory-startup -P scripts/render-products.py -- <models folder> <output folder> [width] [names]
+    blender -b --factory-startup -P scripts/render-products.py -- <models folder> <output folder> [size] [names]
+
+The covers of the blog posts are the same sets in a wider picture:
+
+    … -- <models folder> public/posts 1920x1280 chair-relit camera-plain
 """
 import math
 import os
@@ -26,7 +30,7 @@ from studio import (
 
 models, out = sys.argv[sys.argv.index("--") + 1 :][:2]
 extra = sys.argv[sys.argv.index("--") + 3 :]
-WIDTH = int(extra[0]) if extra else 1000
+WIDTH, HEIGHT = map(int, extra[0].split("x")) if extra else (1000, 1250)
 
 WARM, NEUTRAL, COOL = (1, 0.66, 0.38), (1, 0.93, 0.84), (0.55, 0.74, 1)
 
@@ -216,6 +220,7 @@ def skincare():
 
 sets = {"chair": chair, "watch": watch, "camera": camera, "fruit": fruit, "skincare": skincare}
 for name in extra[1:] or sets:
+    name, _, only = name.partition("-")
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     light = sets[name]()
@@ -232,7 +237,7 @@ for name in extra[1:] or sets:
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 144 if WIDTH >= 1000 else 32
     scene.cycles.use_denoising = True
-    scene.render.resolution_x, scene.render.resolution_y = WIDTH, WIDTH * 5 // 4
+    scene.render.resolution_x, scene.render.resolution_y = WIDTH, HEIGHT
     scene.view_settings.view_transform = "Khronos PBR Neutral"
     scene.render.image_settings.file_format = "WEBP"
     scene.render.image_settings.quality = 84
@@ -244,5 +249,7 @@ for name in extra[1:] or sets:
             for obj in scene.objects:
                 if obj.get("cut-out"):
                     obj.hide_render = False
+        if only and look != only:
+            continue
         scene.render.filepath = os.path.join(os.path.abspath(out), f"{name}-{look}.webp")
         bpy.ops.render.render(write_still=True)

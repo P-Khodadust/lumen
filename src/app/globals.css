@@ -134,3 +134,67 @@ body {
     opacity: 1;
   }
 }
+
+/*
+ * Page changes: the old page goes dark, and an edge of light moves over the new one. The cover
+ * photo of a post moves from the list to the top of the post.
+ */
+@property --edge {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+::view-transition {
+  pointer-events: none;
+  background: var(--ground);
+}
+::view-transition-old(.page) {
+  animation: page-out 200ms ease-in both;
+}
+::view-transition-new(.page) {
+  mask-image: linear-gradient(to right, #000 calc(var(--edge) - 30%), transparent var(--edge));
+  animation: page-in 700ms 120ms var(--ease-soft) both;
+}
+::view-transition-group(.cover) {
+  animation-duration: 500ms;
+  animation-timing-function: var(--ease-soft);
+}
+::view-transition-old(.cover),
+::view-transition-new(.cover) {
+  /* The photo keeps its shape while its frame changes. */
+  height: 100%;
+  overflow: clip;
+  object-fit: cover;
+  border-radius: var(--radius-panel);
+}
+::view-transition-group(site-header) {
+  z-index: 1;
+  animation: none;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    --edge: 0%;
+  }
+  to {
+    --edge: 130%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
