@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+/* next-themes sets color-scheme on <html>, which picks the side of light-dark(). */
+:root {
+  --ground: light-dark(#ffffff, #1c1c1c);
+  --raised: light-dark(#efefef, #2a2a2a);
+  --ink: light-dark(#1c1c1c, #f5f5f5);
+  --muted: light-dark(#595959, #b3b3b3);
+  --rose: light-dark(#a62b4f, #f29bb2);
+  --control: #7d7d7d;
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-rose: var(--rose);
+  --color-control: var(--control);
+  --font-sans: var(--font-mona);
+  --font-wide: var(--font-lumen-wide);
+}
+
+@theme {
+  --radius-control: 6px;
+  --radius-panel: 16px;
+  --ease-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: var(--ease-soft);
+}
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+}
