@@ -91,5 +91,117 @@ export const home = {
       },
     ],
   },
+  stats: [
+    { before: "Since January, shops have relit", value: 2418000, after: "photos with Lumen." },
+    { before: "Each one took about", value: 11, after: "seconds." },
+    { before: "They planned", value: 9300, after: "reshoots and never needed them." },
+  ],
+  testimonials: {
+    headline: "What studios say",
+    items: [
+      {
+        quote:
+          "We photograph forty new mugs every month. Now one person shoots them in a morning, and we light them over coffee.",
+        name: "Marta Lindqvist",
+        role: "Founder of Kiln Street",
+        image: "/scenes/still-life/step-3.webp",
+      },
+      {
+        quote:
+          "Our photographer checked the shadow angles with a ruler and had nothing to correct.",
+        name: "Owen Achebe",
+        role: "Art director at Pedal & Pine",
+        image: "/use-cases/chair-relit.webp",
+      },
+      {
+        quote:
+          "The autumn campaign uses photos from March. We changed the sun and kept everything else.",
+        name: "Ines Carvalho",
+        role: "Brand lead at Little Vessel",
+        image: "/use-cases/skincare-relit.webp",
+      },
+      {
+        quote:
+          "Old wood is hard to light. Now you can see the grain of every bowl, even on a phone.",
+        name: "Tomasz Berg",
+        role: "Head of online sales at Nineteen Spoons",
+        image: "/use-cases/fruit-relit.webp",
+      },
+    ],
+  },
+  pricing: {
+    headline: "Pay for the photos you relight",
+    note: "Yearly plans cost 20% less.",
+    plans: [
+      {
+        name: "Solo",
+        text: "For one person with one shop",
+        monthly: 20,
+        yearly: 16,
+        details: { Photos: "50 a month", Lamps: "2 per photo", Export: "2,048 px", People: "1" },
+      },
+      {
+        name: "Shop",
+        text: "For teams with new products every week",
+        monthly: 60,
+        yearly: 48,
+        details: {
+          Photos: "500 a month",
+          Lamps: "Unlimited",
+          Export: "8,192 px",
+          People: "5, with shared presets",
+        },
+      },
+      {
+        name: "Studio",
+        text: "For studios and large catalogs",
+        monthly: 190,
+        yearly: 152,
+        details: {
+          Photos: "5,000 a month",
+          Lamps: "Unlimited",
+          Export: "Original size",
+          People: "Unlimited, with an API",
+        },
+      },
+    ],
+  },
+  faq: {
+    headline: "Questions people ask first",
+    items: [
+      {
+        question: "Do I need a special camera?",
+        answer:
+          "No. Any photo in even light works, including one from a phone. Photos with hard shadows work less well, because Lumen has to remove those shadows first.",
+      },
+      {
+        question: "Does Lumen change my product?",
+        answer:
+          "It only changes the light. Shape, texture and printed text stay the way you shot them, and you can lock your brand colors.",
+      },
+      {
+        question: "Which files can I upload?",
+        answer: "JPEG, PNG, TIFF and RAW files of up to 200 MB each.",
+      },
+      {
+        question: "Can I cancel at any time?",
+        answer:
+          "Yes. Your plan runs until the end of the month or year you paid for, and every photo you exported stays yours.",
+      },
+      {
+        question: "Do you train your AI on my photos?",
+        answer: "Only if you allow it. The setting is off when you sign up.",
+      },
+      {
+        question: "Is Lumen a real product?",
+        answer:
+          "No. Lumen is a portfolio project, so its customers, numbers and prices are invented. The light at the top of this page is real, though. Your browser works it out while you move it.",
+      },
+    ],
+  },
+  earlyAccess: {
+    headline: "Your next shoot needs one lamp",
+    text: "Leave your email address, and you can relight your first ten photos for free.",
+  },
   customers: "Small shops and large studios relight with Lumen",
 };

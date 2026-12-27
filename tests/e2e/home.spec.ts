@@ -28,7 +28,7 @@ for (const size of SIZES) {
   test(`the still lines up with the live scene at ${size.width} px`, async ({ page }) => {
     await page.setViewportSize(size);
     await page.goto("/");
-    const canvas = (await page.locator("canvas").boundingBox())!;
+    const canvas = (await page.locator("canvas").first().boundingBox())!;
     const still = (await stillOn(page).boundingBox())!;
     const crop = cropFor(canvas.width, canvas.height);
     const picture = { width: canvas.width / crop.width, height: canvas.height / crop.height };
@@ -67,6 +67,21 @@ test.describe("with reduced motion", () => {
     expect(lightFiles).toEqual([]);
     await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("opacity", "1");
     await expect(page.getByRole("button", { name: /moving logos/ })).toBeHidden();
+  });
+
+  test("the scroll story is a list with a picture for every step", async ({ page }) => {
+    await page.goto("/");
+    const story = page.locator("#how-it-works");
+    await expect(story.getByRole("listitem").getByRole("img")).toHaveCount(4);
+    await expect(story.locator("canvas")).toBeHidden();
+    await expect(page.locator(".pin-spacer")).toHaveCount(0);
+  });
+
+  test("numbers and prices do not count", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByLabel("Lumen in numbers")).toContainText("2,418,0002,418,000");
+    await page.getByRole("radio", { name: "Yearly" }).check();
+    await expect(page.locator("#pricing li").first()).toContainText("$1616");
   });
 });
 

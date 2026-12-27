@@ -6,4 +6,9 @@ export const navigation = [
   { label: "Blog", href: "/blog" },
 ];
 
+export const newsletter = {
+  headline: "One lighting tip a month",
+  text: "Short, practical and with pictures.",
+};
+
 export const signUp = { label: "Get early access", href: "/#early-access" };
