@@ -1,4 +1,4 @@
-import camera from "./camera.json";
+import camera from "./camera.json" with { type: "json" };
 import { fragmentShader, vertexShader } from "./shader";
 
 type Vec3 = [number, number, number];
@@ -20,24 +20,36 @@ const PICTURE_ASPECT = 16 / 9;
 const clamp = (value: number, [min, max]: readonly [number, number]) =>
   Math.min(Math.max(value, min), max);
 
+/** The studio with the house lights down (dark theme) and up (light theme). */
+export const LOOKS: Record<"dark" | "light", Pick<Lighting, "lampColor" | "fill">> = {
+  dark: { lampColor: [0.74, 0.65, 0.55], fill: [0.035, 0.04, 0.055] },
+  light: { lampColor: [0.42, 0.39, 0.35], fill: [0.9, 0.9, 0.92] },
+};
+
+/** Where the lamp stands on the still images, and before anyone moves it. */
+export const REST = { x: -0.42, z: 0.72 };
+
+/** The visible part of the picture. Above a height of 1, only backdrop follows. */
+export type Crop = { left: number; bottom: number; width: number; height: number };
+
 /**
- * Picks the part of the picture to show. Wide screens see all of it. Narrow screens zoom in on
- * the objects, and the backdrop continues above the picture.
+ * Wide screens see the whole picture. Narrow screens zoom in on the objects, and the backdrop
+ * continues above the picture. The `still` class in globals.css repeats these numbers.
  */
-export function cropFor(width: number, height: number) {
+export function cropFor(width: number, height: number): Crop {
   const aspect = width / height;
-  const visible = clamp(0.54 + (aspect - 0.5) * 0.42, [0.54, 1]);
+  const visible = 1 / Math.max(1, 0.656 + 0.55 / aspect);
   const tall = (visible * PICTURE_ASPECT) / aspect;
   return {
     left: 1 - visible,
-    bottom: tall < 1 ? (1 - tall) * 0.3 : 0,
+    bottom: Math.max(0, 1 - tall) * 0.3,
     width: visible,
     height: tall,
   };
 }
 
 /** Turns a point on the canvas (0 to 1, from the bottom left) into a lamp position. */
-export function lampAt(point: { x: number; y: number }, crop: ReturnType<typeof cropFor>) {
+export function lampAt(point: { x: number; y: number }, crop: Crop) {
   const u = crop.left + point.x * crop.width;
   const v = crop.bottom + point.y * crop.height;
   const ray = camera.corner.map((c, i) => c + camera.right[i] * u + camera.up[i] * v);
@@ -149,8 +161,7 @@ export async function createRenderer(
   };
 
   return {
-    draw({ lamp, lampColor, fill }: Lighting) {
-      const crop = cropFor(canvas.width, canvas.height);
+    draw({ lamp, lampColor, fill }: Lighting, crop = cropFor(canvas.width, canvas.height)) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform4f(uniforms.crop, crop.left, crop.bottom, crop.width, crop.height);
       gl.uniform3f(uniforms.lamp, lamp.x, LAMP_Y, lamp.z);

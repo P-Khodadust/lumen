@@ -2,14 +2,19 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* next-themes sets color-scheme on <html>, which picks the side of light-dark(). */
+/* color-scheme picks the side of light-dark(). It has to be set here, not by next-themes,
+   because the CSS build replaces light-dark() with variables that depend on it. */
 :root {
+  color-scheme: light;
   --ground: light-dark(#ffffff, #1c1c1c);
   --raised: light-dark(#efefef, #2a2a2a);
   --ink: light-dark(#1c1c1c, #f5f5f5);
   --muted: light-dark(#595959, #b3b3b3);
   --rose: light-dark(#a62b4f, #f29bb2);
   --control: #7d7d7d;
+}
+.dark {
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -29,6 +34,17 @@
   --ease-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
   --default-transition-duration: 160ms;
   --default-transition-timing-function: var(--ease-soft);
+
+  --animate-marquee: marquee 40s linear infinite;
+  @keyframes marquee {
+    to {
+      transform: translateX(calc(-100% - var(--gap)));
+    }
+  }
+}
+
+html {
+  scroll-padding-top: 6rem;
 }
 
 body {
@@ -40,5 +56,34 @@ body {
   :focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 3px;
+  }
+}
+
+/*
+ * Places a still exactly where the live scene draws the same picture, so the change between them
+ * does not show. The numbers come from cropFor in renderer.ts. Its parent is a size container.
+ */
+@utility still {
+  position: absolute;
+  right: 0;
+  bottom: min(0px, (100cqh - 56.25cqw) * 0.3);
+  width: max(100cqw, 65.6cqw + 55cqh);
+  max-width: none;
+}
+
+/*
+ * A headline waits half-lit until useLitHeadline switches its letters on. If the script never
+ * runs, the animation shows it anyway. Kerning is off because split letters have none.
+ */
+@utility unlit {
+  font-kerning: none;
+  @media (prefers-reduced-motion: no-preference) {
+    opacity: 0.3;
+    animation: light-up 0.4s 3s forwards;
+  }
+}
+@keyframes light-up {
+  to {
+    opacity: 1;
   }
 }
