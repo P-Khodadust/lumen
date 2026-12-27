@@ -1,6 +1,9 @@
 @import "tailwindcss";
+@import "lenis/dist/lenis.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Room and permission for a pinned scroll scene. Repeats PINNED in use-pinned-scroll.ts. */
+@custom-variant pinned (@media (prefers-reduced-motion: no-preference) and (min-height: 35rem));
 
 /* color-scheme picks the side of light-dark(). It has to be set here, not by next-themes,
    because the CSS build replaces light-dark() with variables that depend on it. */
@@ -56,6 +59,50 @@ body {
   :focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 3px;
+  }
+}
+
+/* The page's column. */
+@utility wrap {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1760px;
+  padding-inline: --spacing(5);
+  @media (width >= 48rem) {
+    padding-inline: --spacing(10);
+  }
+}
+
+/* The headline of a section. */
+@utility headline {
+  font-family: var(--font-lumen-wide);
+  font-size: clamp(1.75rem, 4vw, 3.5rem);
+  line-height: 1.05;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+/* A range input as a thin line with a round handle. */
+@utility slider {
+  appearance: none;
+  height: --spacing(11);
+  background: linear-gradient(var(--control), var(--control)) center / 100% 2px no-repeat;
+  cursor: pointer;
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 0;
+    background: var(--ink);
+  }
+  &::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 0;
+    background: var(--ink);
   }
 }
 

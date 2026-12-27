@@ -2,14 +2,10 @@
 
 import { useTheme } from "next-themes";
 import { useEffect, useRef } from "react";
-import { createRenderer, cropFor, lampAt, LOOKS, REST, type Lighting } from "./renderer";
-
-type Vec3 = Lighting["fill"];
+import { createRenderer, cropFor, fitCanvas, lampAt, LOOKS, REST, type Vec3 } from "./renderer";
 
 /** After loading, the lamp swings to the right and back once, to show that it can move. */
 const SWING = { x: 0.95, z: 0.2, duration: 3200 };
-
-const MAX_PIXELS = 2_600_000;
 
 /** Moves one value towards another at the same speed on every screen. */
 const ease = (from: number, to: number, share: number) => from + (to - from) * share;
@@ -41,11 +37,13 @@ export function RelightCanvas({ scene, className }: { scene: string; className?:
 
     createRenderer(canvas, scene, signal).then(
       (renderer) => {
-        const now: Lighting = structuredClone(target.current);
+        const now = structuredClone(target.current);
+        const draw = () =>
+          renderer.draw({ lamps: [{ ...now.lamp, color: now.lampColor }], fill: now.fill });
 
         const begin = performance.now();
         let moved = false;
-        const pointAt = (lamp: Lighting["lamp"]) => {
+        const pointAt = (lamp: typeof REST) => {
           moved = true;
           target.current.lamp = lamp;
           wake.current();
@@ -69,7 +67,7 @@ export function RelightCanvas({ scene, className }: { scene: string; className?:
           now.lamp = { x: move(now.lamp.x, goal.lamp.x), z: move(now.lamp.z, goal.lamp.z) };
           now.lampColor = now.lampColor.map((c, i) => move(c, goal.lampColor[i])) as Vec3;
           now.fill = now.fill.map((c, i) => move(c, goal.fill[i])) as Vec3;
-          renderer.draw(now);
+          draw();
           frame = swinging || distance > 0.0005 ? requestAnimationFrame(step) : 0;
         };
         wake.current = () => {
@@ -79,16 +77,8 @@ export function RelightCanvas({ scene, className }: { scene: string; className?:
         };
 
         const resize = new ResizeObserver(() => {
-          const { clientWidth, clientHeight } = canvas;
-          if (!clientWidth || !clientHeight) return;
-          const density = Math.min(
-            devicePixelRatio,
-            2,
-            Math.sqrt(MAX_PIXELS / (clientWidth * clientHeight)),
-          );
-          canvas.width = Math.round(clientWidth * density);
-          canvas.height = Math.round(clientHeight * density);
-          renderer.draw(now);
+          if (!fitCanvas(canvas)) return;
+          draw();
           wake.current();
         });
         resize.observe(canvas);

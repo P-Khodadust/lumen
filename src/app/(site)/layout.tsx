@@ -1,4 +1,5 @@
 import { Header } from "@/components/layout/header";
+import { SmoothScroll } from "@/components/layout/smooth-scroll";
 
 export default function SiteLayout({ children }: LayoutProps<"/">) {
   return (
@@ -9,6 +10,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
       >
         Skip to content
       </a>
+      <SmoothScroll />
       <Header />
       <main id="content">{children}</main>
     </>

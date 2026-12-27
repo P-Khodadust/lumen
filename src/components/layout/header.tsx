@@ -30,7 +30,7 @@ export function Header() {
         solid && "bg-ground",
       )}
     >
-      <div className="mx-auto flex h-19 max-w-[1760px] items-center gap-2 px-5 md:px-10">
+      <div className="wrap flex h-19 items-center gap-2">
         <Link href="/" aria-label="Lumen home" className="mr-auto rounded-control py-2">
           <Logo />
         </Link>

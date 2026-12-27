@@ -31,7 +31,7 @@ export function Hero() {
       <Still theme="dark" className="hidden dark:block" />
       <Still theme="light" className="dark:hidden" />
       <RelightCanvas scene="still-life" className="peer absolute inset-0 size-full" />
-      <div className="relative mx-auto w-full max-w-[1760px] px-5 pt-24 md:px-10 md:pt-32 lg:my-auto lg:pt-10 lg:pb-24">
+      <div className="relative wrap pt-24 md:pt-32 lg:my-auto lg:pt-10 lg:pb-24">
         <LitHeadline className="max-w-[11ch] font-wide text-[clamp(2.375rem,7.5vw,4rem)]/[1.02] font-semibold tracking-[-0.03em] lg:text-[clamp(3.5rem,5.6vw,6.5rem)]/[1.02]">
           {headline}
         </LitHeadline>

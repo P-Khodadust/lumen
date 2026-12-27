@@ -18,7 +18,8 @@ precision highp float;
 uniform sampler2D flatPhoto, albedoMap, surfaceMap, shadowMap;
 uniform vec3 eye, frameCorner, frameRight, frameUp;
 uniform vec4 crop; // left, bottom, width and height of the visible part of the picture
-uniform vec3 lamp, lampColor, fill;
+uniform vec3 lamps[2], lampColors[2], fill;
+uniform vec2 scan; // the part of the width, from left to right, that shows the surface map
 
 in vec2 point;
 out vec4 color;
@@ -35,7 +36,7 @@ float shadowTile(vec2 cell, vec2 at) {
   return texture(shadowMap, (cell + clamp(at, inset, 1.0 - inset)) / LAMPS).r;
 }
 
-float shadowAt(vec2 at) {
+float shadowAt(vec2 at, vec3 lamp) {
   vec2 place = clamp((lamp.xz - LAMP_MIN) / LAMP_GAP, vec2(0.0), LAMPS - 1.0);
   vec2 cell = min(floor(place), LAMPS - 2.0), part = place - cell;
   float low = mix(shadowTile(cell, at), shadowTile(cell + vec2(1, 0), at), part.x);
@@ -61,7 +62,7 @@ void findPaper(vec3 ray, out vec3 position, out vec3 normal) {
   position = eye + ray * reach;
 }
 
-float diffuse(vec3 position, vec3 normal) {
+float diffuse(vec3 position, vec3 normal, vec3 lamp) {
   vec3 toLamp = lamp - position;
   float distance2 = dot(toLamp, toLamp);
   vec3 direction = toLamp / sqrt(distance2);
@@ -71,7 +72,7 @@ float diffuse(vec3 position, vec3 normal) {
 }
 
 // The mirror image of the square lamp, blurred on rough surfaces.
-float reflection(vec3 position, vec3 normal, vec3 ray, float roughness) {
+float reflection(vec3 position, vec3 normal, vec3 ray, float roughness, vec3 lamp) {
   vec3 aim = normalize(LAMP_AIM - lamp), bounce = reflect(ray, normal);
   float toward = dot(bounce, aim);
   if (toward >= 0.0) return 0.0;
@@ -105,30 +106,49 @@ void main() {
   vec2 at = crop.xy + point * crop.zw;
   vec2 inside = clamp(at, 0.0, 1.0);
   vec3 ray = normalize(frameCorner + frameRight * at.x + frameUp * at.y);
-  // Above the picture only backdrop is left. Blurring it there avoids streaks.
-  float blur = clamp((at.y - 0.88) * 50.0, 0.0, 6.0);
+  // Above the picture only backdrop is left. Blurring it there avoids streaks. A small canvas
+  // already reads smaller, softer versions of the picture, so it needs less extra blur.
+  float softness = log2(max(dFdx(at.x) * float(textureSize(flatPhoto, 0).x), 1.0));
+  float blur = clamp((at.y - 0.88) * 50.0, 0.0, max(6.0 - softness, 0.0));
   vec4 photo = texture(flatPhoto, inside, blur), albedo = texture(albedoMap, inside, blur);
 
-  vec3 position, normal;
-  findPaper(ray, position, normal);
-  float light = diffuse(position, normal), shine = 0.0;
+  vec3 paper, paperNormal;
+  findPaper(ray, paper, paperNormal);
+  vec3 position = paper, normal = paperNormal;
   vec2 shadowPoint = inside;
 
   float object = clamp(albedo.a * 4.0 - 3.0, 0.0, 1.0);
+  float roughness = clamp(photo.a * 4.0 - 3.0, 0.0, 1.0);
   if (object > 0.0) {
     vec3 surface = texture(surfaceMap, inside).rgb * 2.0 - 1.0;
     normal = normalize(vec3(surface.r, -sqrt(max(1.0 - dot(surface.rg, surface.rg), 0.0)), surface.g));
     position = eye + ray * (surface.b * DEPTH - eye.y) / ray.y;
-    light = mix(light, diffuse(position, normal), object);
-    shine = reflection(position, normal, ray, clamp(photo.a * 4.0 - 3.0, 0.0, 1.0)) * object;
     // Shadows are stored small. Near an outline, read them a little further inside the object.
     shadowPoint -= normal.xz * object * 0.004;
   }
 
-  float shadow = shadowAt(shadowPoint);
-  vec3 result = photo.rgb * fill
-    + (albedo.rgb * light * shadow + shine * mix(0.15, 1.0, shadow)) * lampColor;
+  vec3 result = photo.rgb * fill;
+  for (int i = 0; i < 2; i++) {
+    if (lampColors[i] == vec3(0.0)) continue;
+    float light = diffuse(paper, paperNormal, lamps[i]), shine = 0.0;
+    if (object > 0.0) {
+      light = mix(light, diffuse(position, normal, lamps[i]), object);
+      shine = reflection(position, normal, ray, roughness, lamps[i]) * object;
+    }
+    float shadow = shadowAt(shadowPoint, lamps[i]);
+    result += (albedo.rgb * light * shadow + shine * mix(0.15, 1.0, shadow)) * lampColors[i];
+  }
+  vec3 shown = toScreen(toneMap(result));
+
+  if (point.x > scan.x && point.x < scan.y) {
+    vec3 facing = mix(paperNormal, normal, object);
+    shown = vec3(facing.x, facing.z, -facing.y) * 0.5 + 0.5;
+  }
+  // A bright line on each moving edge of the scan.
+  vec2 edge = (1.0 - smoothstep(0.0, 0.004, abs(point.x - scan))) * step(0.001, scan) * step(scan, vec2(0.999));
+  shown = mix(shown, vec3(1.0), max(edge.x, edge.y));
+
   // A little noise hides steps in the smooth backdrop.
   float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
-  color = vec4(toScreen(toneMap(result)) + noise / 255.0, 1.0);
+  color = vec4(shown + noise / 255.0, 1.0);
 }`;

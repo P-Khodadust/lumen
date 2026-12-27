@@ -1,28 +1,40 @@
 /**
- * Draws the still images of a scene with the same code as the live light. Run it after the scene
- * or its light changes:
+ * Draws the still images of the hero and the scroll story with the same code as the live light.
+ * Run it after the scene, its light or the story changes:
  *
- *   node scripts/capture-stills.ts [scene]
+ *   node scripts/capture-stills.ts
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { stripTypeScriptTypes } from "node:module";
 import { chromium } from "@playwright/test";
 
-const scene = process.argv[2] ?? "still-life";
+const scene = "still-life";
 /** The whole picture, and backdrop above it for tall screens. */
 const crop = { left: 0, bottom: 0, width: 1, height: 2.25 };
 const size = { width: 1600, height: 900 * crop.height };
 
+/** The moment of the story that shows each step best. */
+const STORY = { width: 1000, height: 1000, moments: [0, 1.3, 2.8, 4] };
+
 const root = new URL("..", import.meta.url);
 const read = (path: string) => readFile(new URL(path, root));
 
-const browser = await chromium.launch({ channel: "chrome" });
+async function save(name: string, image: string) {
+  const path = `public/scenes/${scene}/${name}`;
+  await writeFile(new URL(path, root), Buffer.from(image, "base64"));
+  console.log(path);
+}
+
+const browser = await chromium.launch({
+  channel: "chrome",
+  args: ["--use-angle=gl", "--ignore-gpu-blocklist"],
+});
 const page = await browser.newPage();
 await page.route("http://lumen.test/**", async (route) => {
   const { pathname } = new URL(route.request().url());
   if (pathname === "/") return route.fulfill({ contentType: "text/html", body: "<canvas>" });
   if (pathname.startsWith("/scenes/")) return route.fulfill({ body: await read(`public${pathname}`) });
-  const source = `src/components/relight${pathname}`;
+  const source = `src/components/${pathname === "/story" ? "story" : "relight"}${pathname}`;
   if (pathname.endsWith(".json")) {
     return route.fulfill({ contentType: "application/json", body: await read(source) });
   }
@@ -40,13 +52,32 @@ for (const theme of ["dark", "light"] as const) {
       )) as typeof import("../src/components/relight/renderer.ts");
       const canvas = Object.assign(document.createElement("canvas"), size);
       const { draw } = await createRenderer(canvas, scene, new AbortController().signal);
-      draw({ lamp: REST, ...LOOKS[theme] }, crop);
+      const { lampColor, fill } = LOOKS[theme];
+      draw({ lamps: [{ ...REST, color: lampColor }], fill }, crop);
       return canvas.toDataURL("image/webp", 0.86).split(",")[1];
     },
     { scene, theme, crop, size },
   );
-  const path = `public/scenes/${scene}/${theme}.webp`;
-  await writeFile(new URL(path, root), Buffer.from(image, "base64"));
-  console.log(path);
+  await save(`${theme}.webp`, image);
 }
+
+const story = await page.evaluate(
+  async ({ scene, story: { moments, ...size } }) => {
+    const urls = ["/renderer", "/story"];
+    const { createRenderer } = (await import(
+      urls[0]
+    )) as typeof import("../src/components/relight/renderer.ts");
+    const { drawStory } = (await import(
+      urls[1]
+    )) as typeof import("../src/components/story/story.ts");
+    const canvas = Object.assign(document.createElement("canvas"), size);
+    const renderer = await createRenderer(canvas, scene, new AbortController().signal);
+    return moments.map((moment) => {
+      drawStory(renderer, size, moment);
+      return canvas.toDataURL("image/webp", 0.86).split(",")[1];
+    });
+  },
+  { scene, story: STORY },
+);
+for (const [i, image] of story.entries()) await save(`step-${i + 1}.webp`, image);
 await browser.close();

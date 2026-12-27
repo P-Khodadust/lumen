@@ -1,15 +1,22 @@
 import camera from "./camera.json" with { type: "json" };
 import { fragmentShader, vertexShader } from "./shader";
 
-type Vec3 = [number, number, number];
+export type Vec3 = [number, number, number];
+
+/** A lamp and where it stands, in meters: left to right, and height above the floor. */
+export type Lamp = { x: number; z: number; color: Vec3 };
 
 export type Lighting = {
-  /** Where the lamp stands, in meters: left to right, and height above the floor. */
-  lamp: { x: number; z: number };
-  lampColor: Vec3;
+  /** One or two lamps. */
+  lamps: Lamp[];
   /** Even light in the room. */
   fill: Vec3;
+  /** The part of the width that shows the surface map instead, from 0 to 1. */
+  scan?: [from: number, to: number];
 };
+
+/** A part of the canvas in pixels, from the bottom left. */
+export type Region = { x: number; y: number; width: number; height: number };
 
 /** How far in front of the set the lamp hangs, and how far it can move. */
 const LAMP_Y = -0.5;
@@ -21,7 +28,7 @@ const clamp = (value: number, [min, max]: readonly [number, number]) =>
   Math.min(Math.max(value, min), max);
 
 /** The studio with the house lights down (dark theme) and up (light theme). */
-export const LOOKS: Record<"dark" | "light", Pick<Lighting, "lampColor" | "fill">> = {
+export const LOOKS: Record<"dark" | "light", { lampColor: Vec3; fill: Vec3 }> = {
   dark: { lampColor: [0.74, 0.65, 0.55], fill: [0.035, 0.04, 0.055] },
   light: { lampColor: [0.42, 0.39, 0.35], fill: [0.9, 0.9, 0.92] },
 };
@@ -58,6 +65,20 @@ export function lampAt(point: { x: number; y: number }, crop: Crop) {
     x: clamp(camera.eye[0] + ray[0] * reach, LAMP_RANGE.x),
     z: clamp(camera.eye[2] + ray[2] * reach, LAMP_RANGE.z),
   };
+}
+
+/** Large screens get fewer pixels than they have, so every graphics chip keeps up. */
+const MAX_PIXELS = 2_600_000;
+
+/** Matches the number of pixels to the size on screen. Returns false while the canvas is hidden. */
+export function fitCanvas(canvas: HTMLCanvasElement) {
+  const { clientWidth, clientHeight } = canvas;
+  if (!clientWidth || !clientHeight) return false;
+  const most = Math.sqrt(MAX_PIXELS / (clientWidth * clientHeight));
+  const density = Math.min(devicePixelRatio, 2, most);
+  canvas.width = Math.round(clientWidth * density);
+  canvas.height = Math.round(clientHeight * density);
+  return true;
 }
 
 const TEXTURES = [
@@ -99,14 +120,23 @@ function compile(gl: WebGL2RenderingContext) {
   return program;
 }
 
-/** Loads a scene and returns a function that draws it under the given light. */
+/** Without a graphics chip the processor would draw every frame and block the page. */
+function drawsInSoftware(gl: WebGL2RenderingContext) {
+  const names = gl.getExtension("WEBGL_debug_renderer_info");
+  const name = String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  return /swiftshader|llvmpipe|softpipe|basic render/i.test(name);
+}
+
+export type Renderer = Awaited<ReturnType<typeof createRenderer>>;
+
+/** Loads a scene. `draw` shows it under the given light, on all or a part of the canvas. */
 export async function createRenderer(
   canvas: HTMLCanvasElement,
   scene: string,
   signal: AbortSignal,
 ) {
-  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false });
-  if (!gl) throw new Error("WebGL 2 is not available");
+  const gl = canvas.getContext("webgl2", { antialias: false, failIfMajorPerformanceCaveat: true });
+  if (!gl || drawsInSoftware(gl)) throw new Error("There is no graphics chip for WebGL 2");
 
   const images = await Promise.all(
     TEXTURES.map(({ file }) => loadImage(`/scenes/${scene}/${file}.webp`, signal)),
@@ -155,18 +185,26 @@ export async function createRenderer(
   gl.uniform3fv(at("frameUp"), camera.up);
   const uniforms = {
     crop: at("crop"),
-    lamp: at("lamp"),
-    lampColor: at("lampColor"),
+    lamps: at("lamps"),
+    lampColors: at("lampColors"),
     fill: at("fill"),
+    scan: at("scan"),
   };
 
   return {
-    draw({ lamp, lampColor, fill }: Lighting, crop = cropFor(canvas.width, canvas.height)) {
-      gl.viewport(0, 0, canvas.width, canvas.height);
+    clear: () => gl.clear(gl.COLOR_BUFFER_BIT),
+    draw(
+      { lamps, fill, scan = [0, 0] }: Lighting,
+      crop = cropFor(canvas.width, canvas.height),
+      region: Region = { x: 0, y: 0, width: canvas.width, height: canvas.height },
+    ) {
+      gl.viewport(region.x, region.y, region.width, region.height);
       gl.uniform4f(uniforms.crop, crop.left, crop.bottom, crop.width, crop.height);
-      gl.uniform3f(uniforms.lamp, lamp.x, LAMP_Y, lamp.z);
-      gl.uniform3fv(uniforms.lampColor, lampColor);
+      const [first, second = { ...first, color: [0, 0, 0] }] = lamps;
+      gl.uniform3fv(uniforms.lamps, [first.x, LAMP_Y, first.z, second.x, LAMP_Y, second.z]);
+      gl.uniform3fv(uniforms.lampColors, [...first.color, ...second.color]);
       gl.uniform3fv(uniforms.fill, fill);
+      gl.uniform2fv(uniforms.scan, scan);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
   };

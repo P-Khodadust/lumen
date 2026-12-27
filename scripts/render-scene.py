@@ -9,7 +9,6 @@ It writes four WebP files and camera.json, which belongs in src/components/relig
   shadows   one grey tile per lamp position: 1 is lit, 0 is in shadow
 """
 import json
-import math
 import os
 import sys
 import tempfile
@@ -19,14 +18,15 @@ import numpy as np
 import OpenImageIO as oiio
 from mathutils import Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from studio import add_backdrop, add_sky, add_softbox, aim, lathe, load, material, rounded, stand
+
 models, out = sys.argv[sys.argv.index("--") + 1 :][:2]
 extra = sys.argv[sys.argv.index("--") + 3 :]
 WIDTH = int(extra[0]) if extra else 1920
 HEIGHT = WIDTH * 9 // 16
 FINAL = WIDTH >= 1920
 
-# The backdrop: a floor that curves up into a wall. The shader repeats this shape, so it has to match.
-WALL_Y, CURVE = 0.95, 0.55
 # Lamp positions. Each lamp is as large as the gap between two of them, so blending neighbours
 # looks like one soft light that slides along.
 LAMPS_X, LAMPS_Z, LAMP_Y, LAMP_GAP = 7, 4, -0.5, 0.3
@@ -34,87 +34,11 @@ LAMP_MIN = (-1.0, 0.1)
 DEPTH = 0.35  # objects lie between y = -DEPTH and y = DEPTH
 
 
-def linear(hex_color):
-    channels = [int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
-    return [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels] + [1]
-
-
-def material(name, color, roughness):
-    mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
-    shader = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    shader.inputs["Base Color"].default_value = linear(color)
-    shader.inputs["Roughness"].default_value = roughness
-    return mat
-
-
-def mesh(name, verts, faces, mat, smooth=True):
-    data = bpy.data.meshes.new(name)
-    data.from_pydata(verts, [], faces)
-    data.materials.append(mat)
-    if smooth:
-        data.shade_smooth()
-    obj = bpy.data.objects.new(name, data)
-    bpy.context.collection.objects.link(obj)
-    return obj
-
-
-def lathe(name, profile, mat, steps=128):
-    """Turns a (radius, height) outline around the z axis."""
-    verts = [
-        (r * math.cos(2 * math.pi * s / steps), r * math.sin(2 * math.pi * s / steps), z)
-        for s in range(steps)
-        for r, z in profile
-    ]
-    n = len(profile)
-    faces = [
-        (s * n + i, (s + 1) % steps * n + i, (s + 1) % steps * n + i + 1, s * n + i + 1)
-        for s in range(steps)
-        for i in range(n - 1)
-    ]
-    return mesh(name, verts, faces, mat)
-
-
-def rounded(points, radius, steps=10):
-    """Rounds the corners of an outline."""
-    result = [points[0]]
-    for before, corner, after in zip(points, points[1:], points[2:]):
-        c = Vector(corner)
-        a, b = Vector(before) - c, Vector(after) - c
-        r = min(radius, a.length / 2, b.length / 2)
-        a, b = c + a.normalized() * r, c + b.normalized() * r
-        for i in range(steps + 1):
-            t = i / steps
-            result.append(tuple((1 - t) ** 2 * a + 2 * t * (1 - t) * c + t**2 * b))
-    return result + [points[-1]]
-
-
-def load(asset, names):
-    path = os.path.join(models, asset, f"{asset}.blend")
-    with bpy.data.libraries.load(path) as (_, target):
-        target.objects = list(names)
-    for obj in target.objects:
-        bpy.context.collection.objects.link(obj)
-    return target.objects
-
-
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
 # --- The set ---------------------------------------------------------------------------------
-paper = material("paper", "#E88BA4", 0.9)
-curve = [
-    (WALL_Y - CURVE + CURVE * math.sin(a), CURVE - CURVE * math.cos(a))
-    for a in np.linspace(0, math.pi / 2, 48)
-]
-outline = [(-4, 0), *curve, (WALL_Y, 5)]
-backdrop = mesh(
-    "backdrop",
-    [(x, y, z) for y, z in outline for x in (-6, 6)],
-    [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(outline) - 1)],
-    paper,
-)
-
+backdrop = add_backdrop("#E88BA4")
 glaze = material("glaze", "#EDEAE4", 0.22)
 cobalt = material("cobalt", "#1C3FA8", 0.16)
 block = material("block", "#C4506B", 0.8)
@@ -122,11 +46,11 @@ block = material("block", "#C4506B", 0.8)
 plinth = lathe("plinth", rounded([(0, 0.1), (0.13, 0.1), (0.13, 0), (0, 0)], 0.006), block)
 plinth.location = (0.03, 0.05, 0)
 
-(jug,) = load("jug_01", ["jug_01"])
+(jug,) = load(models, "jug_01", ["jug_01"])
 jug.data.materials.clear()
 jug.data.materials.append(glaze)
 jug.location = (0.04, 0.05, 0.1)
-jug.rotation_euler.z = math.radians(8)
+jug.rotation_euler.z = 0.14
 
 cup = lathe(
     "cup",
@@ -138,20 +62,14 @@ cup = lathe(
 )
 cup.location = (-0.17, -0.06, 0)
 
-pears = load("food_pears_asian_01", [f"food_pears_asian_01_{c}" for c in "bcd"])
+pears = load(models, "food_pears_asian_01", [f"food_pears_asian_01_{c}" for c in "bcd"])
 places = [
     ((0.2, -0.1, 0), (0, 0, 20)),
     ((0.265, -0.02, 0), (0, 0, 130)),
     ((-0.075, -0.15, 0), (86, 0, 62)),
 ]
 for pear, (place, turn) in zip(pears, places):
-    pear.parent = None
-    pear.scale = (1.7,) * 3
-    pear.rotation_euler = [math.radians(d) for d in turn]
-    pear.location = (0, 0, 0)
-    bpy.context.view_layer.update()
-    lowest = min((pear.matrix_world @ v.co).z for v in pear.data.vertices)
-    pear.location = Vector(place) - Vector((0, 0, lowest))
+    stand(pear, place, turn, 1.7)
 
 objects = [plinth, jug, cup, *pears]
 
@@ -173,7 +91,7 @@ report(pears[0].data.materials[0], object=1, roughness=0.42)
 camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
 bpy.context.collection.objects.link(camera)
 camera.location = (0, -2.7, 0.62)
-camera.rotation_euler = (Vector((0, 0, 0.17)) - camera.location).to_track_quat("-Z", "Y").to_euler()
+aim(camera, (0, 0, 0.17))
 camera.data.lens = 90
 # Moves the set to the right, so the headline has room on the left.
 camera.data.shift_x = -0.18
@@ -187,10 +105,7 @@ scene.render.image_settings.media_type = "MULTI_LAYER_IMAGE"
 scene.render.image_settings.file_format = "OPEN_EXR_MULTILAYER"
 scene.render.image_settings.color_depth = "32"
 scene.cycles.use_denoising = True
-scene.world = bpy.data.worlds.new("world")
-scene.world.use_nodes = True
-sky = next(n for n in scene.world.node_tree.nodes if n.type == "BACKGROUND")
-sky.inputs[0].default_value = (1, 1, 1, 1)
+sky = add_sky(1)
 layer = bpy.context.view_layer
 layer.use_pass_normal = layer.use_pass_position = True
 layer.use_pass_diffuse_color = True
@@ -264,6 +179,12 @@ def spread(values, mask, steps=6):
     return values
 
 
+def mend_edge(pixels, width=2):
+    """The denoiser leaves stray pixels on the outer edge, and the browser's blur would spread them."""
+    inner = pixels[width:-width, width:-width]
+    return np.pad(inner, ((width, width), (width, width), (0, 0)), "edge")
+
+
 os.makedirs(out, exist_ok=True)
 
 channels = render(256 if FINAL else 48)
@@ -283,7 +204,7 @@ maps = np.stack(
 )
 maps[~clean] = 0.5
 maps = spread(maps, clean)
-save("flat", with_alpha(channels("Combined"), maps[..., 3]))
+save("flat", with_alpha(mend_edge(channels("Combined")), maps[..., 3]))
 save("albedo", with_alpha(channels("Diffuse Color"), coverage))
 save("surface", maps[..., :3], "lossless")
 
@@ -300,16 +221,13 @@ layer.material_override = white
 layer.use_pass_normal = layer.use_pass_position = False
 layer.use_pass_diffuse_color = False
 
-lamp = bpy.data.objects.new("lamp", bpy.data.lights.new("lamp", "AREA"))
-lamp.data.shape, lamp.data.size, lamp.data.energy = "SQUARE", LAMP_GAP, 20
-lamp.visible_camera = False
-bpy.context.collection.objects.link(lamp)
+lamp = add_softbox((0, LAMP_Y, 1), (0, 0, 0), LAMP_GAP, 20)
 rows = []
 for j in range(LAMPS_Z):
     row = []
     for i in range(LAMPS_X):
         lamp.location = (LAMP_MIN[0] + i * LAMP_GAP, LAMP_Y, LAMP_MIN[1] + j * LAMP_GAP)
-        lamp.rotation_euler = (Vector((0, 0.1, 0.1)) - lamp.location).to_track_quat("-Z", "Y").to_euler()
+        aim(lamp, (0, 0.1, 0.1))
         lit = []
         for shadow in (True, False):
             for obj in objects:
