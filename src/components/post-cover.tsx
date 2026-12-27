@@ -22,6 +22,7 @@ export function PostCover({ post, alt, preload, className }: PostCoverProps) {
           alt={alt}
           fill
           preload={preload}
+          fetchPriority={preload ? "high" : undefined}
           // The same size everywhere, so the photo is already there when it starts to move.
           sizes="100vw"
           className="object-cover object-[50%_35%]"

@@ -98,7 +98,8 @@ async function loadImage(url: string, signal: AbortSignal) {
   });
 }
 
-function compile(gl: WebGL2RenderingContext) {
+/** The graphics driver works on this in the background until someone asks for the result. */
+function startCompiling(gl: WebGL2RenderingContext) {
   const program = gl.createProgram();
   for (const [type, source] of [
     [gl.VERTEX_SHADER, vertexShader],
@@ -111,13 +112,16 @@ function compile(gl: WebGL2RenderingContext) {
     gl.attachShader(program, shader);
   }
   gl.linkProgram(program);
+  return program;
+}
+
+function checkCompiled(gl: WebGL2RenderingContext, program: WebGLProgram) {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     const [vertex, fragment] = gl.getAttachedShaders(program) ?? [];
     throw new Error(
       `The light shader failed: ${gl.getShaderInfoLog(vertex)} ${gl.getShaderInfoLog(fragment)}`,
     );
   }
-  return program;
 }
 
 /** Without a graphics chip the processor would draw every frame and block the page. */
@@ -138,16 +142,23 @@ export async function createRenderer(
   const gl = canvas.getContext("webgl2", { antialias: false, failIfMajorPerformanceCaveat: true });
   if (!gl || drawsInSoftware(gl)) throw new Error("There is no graphics chip for WebGL 2");
 
+  const program = startCompiling(gl);
   const images = await Promise.all(
     TEXTURES.map(({ file }) => loadImage(`/scenes/${scene}/${file}.webp`, signal)),
   );
-  // A canvas has one graphics context, so a cancelled load must not touch it.
-  signal.throwIfAborted();
-  const program = compile(gl);
+  /** Gives the page a turn, so clicks and scrolling don't wait for the whole setup. */
+  const pause = async () => {
+    await new Promise((resolve) => setTimeout(resolve));
+    // A canvas has one graphics context, so a cancelled load must not touch it.
+    signal.throwIfAborted();
+  };
+  await pause();
+  checkCompiled(gl, program);
   gl.useProgram(program);
   const at = (name: string) => gl.getUniformLocation(program, name);
 
-  images.forEach((image, unit) => {
+  for (const [unit, image] of images.entries()) {
+    await pause();
     const { uniform, color } = TEXTURES[unit];
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
@@ -170,7 +181,8 @@ export async function createRenderer(
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.uniform1i(at(uniform), unit);
     image.close();
-  });
+  }
+  await pause();
 
   // One triangle that covers the whole canvas.
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
