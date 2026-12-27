@@ -5,11 +5,12 @@ import { createRenderer, fitCanvas } from "@/components/relight/renderer";
 import { drawStory, markerAt, storyAt } from "./story";
 
 const LAMP_COLORS = ["bg-[#ffd9ae]", "bg-[#9cc4ff]"];
+const SETTLED = 5000;
 const VERSION_NAMES = ["Shop page", "Evening campaign", "Winter sale", "Social post"];
 
 /**
  * Draws the picture of the scroll story. Call `showRef.current` with a moment of the story.
- * It loads when it is one screen away. Without WebGL 2 it stays empty and never calls `onReady`.
+ * It starts once the page has settled, or when it is about to come into view. Without WebGL 2 it stays empty and never calls `onReady`.
  */
 export function StoryCanvas({
   showRef,
@@ -63,21 +64,24 @@ export function StoryCanvas({
       onReady();
     };
 
-    const near = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        near.disconnect();
-        start().catch((error: unknown) => {
-          if (!signal.aborted) console.warn("The scroll story shows still images.", error);
-        });
-      },
-      { rootMargin: "100% 0px" },
-    );
+    const startOnce = () => {
+      near.disconnect();
+      clearTimeout(settled);
+      start().catch((error: unknown) => {
+        if (!signal.aborted) console.warn("The scroll story shows still images.", error);
+      });
+    };
+    const near = new IntersectionObserver(([entry]) => entry.isIntersecting && startOnce(), {
+      rootMargin: "25% 0px",
+    });
     near.observe(canvas);
+    // The hero sets up its own light first, and its lamp swings. Then there is time for this one.
+    const settled = setTimeout(startOnce, SETTLED);
 
     return () => {
       stop.abort();
       near.disconnect();
+      clearTimeout(settled);
     };
   }, [showRef, onReady]);
 

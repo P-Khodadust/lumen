@@ -146,13 +146,16 @@ export async function createRenderer(
   const images = await Promise.all(
     TEXTURES.map(({ file }) => loadImage(`/scenes/${scene}/${file}.webp`, signal)),
   );
-  /** Gives the page a turn, so clicks and scrolling don't wait for the whole setup. */
+  /** Lets the page draw a frame, so clicks and scrolling don't wait for the whole setup. */
   const pause = async () => {
-    await new Promise((resolve) => setTimeout(resolve));
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
     // A canvas has one graphics context, so a cancelled load must not touch it.
     signal.throwIfAborted();
   };
-  await pause();
+  // Asking for the result too early would stop the page until the driver is done.
+  const parallel = gl.getExtension("KHR_parallel_shader_compile");
+  do await pause();
+  while (parallel && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR));
   checkCompiled(gl, program);
   gl.useProgram(program);
   const at = (name: string) => gl.getUniformLocation(program, name);

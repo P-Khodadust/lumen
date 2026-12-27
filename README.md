@@ -120,7 +120,24 @@ flowchart LR
 
 ## 📏 Speed and accessibility
 
-LIGHTHOUSE
+Lighthouse 13.9, phone test of the production build:
+
+| | Home, with the live light | Home, without a graphics chip | Blog and posts |
+|---|---|---|---|
+| Performance | 98 | 100 | 100 |
+| Accessibility | 100 | 100 | 100 |
+| Best practices | 100 | 100 | 100 |
+| SEO | 100 | 100 | 100 |
+| Largest content visible | 0.9 s | 0.9 s | 1.0 s |
+| Layout shift | 0 | 0 | 0 |
+
+<img src="docs/images/lighthouse.jpg" alt="Lighthouse report: performance 98, accessibility 100, best practices 100, SEO 100" width="80%">
+
+The test ran on a laptop against a local server, so that the network doesn't change the result. On the live site, the score also depends on how far away the test computer is. A hot or busy computer lowers the first column.
+
+- **Movement:** scrolling through the whole page stays at 60 frames per second on a laptop.
+- **Contrast:** every text on the photo has at least 5.6:1, measured with the lamp in different places. The rule asks for 4.5:1.
+- **Tests:** 43 browser tests and 17 unit tests cover the scenes, forms, menus, page changes, screen sizes and reduced motion.
 
 ## 💻 Run it locally
 
